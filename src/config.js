@@ -24,6 +24,7 @@ const CONFIG_AUDIT_KEYS = [
   "APPROVAL_INTERNAL_SYNC_INTERVAL_MINUTES",
   "APPROVAL_STARTUP_SYNC_DELAY_SECONDS",
   "APPROVAL_SYNC_STALE_MINUTES",
+  "APPROVAL_RECENT_WINDOW_HOURS",
   "PUBLIC_BASE_URL",
   "SAFE_TEST_MODE",
   "EMAIL_DRY_RUN",
@@ -230,7 +231,8 @@ export const config = {
     autoSyncEnabled: parseBoolean(process.env.APPROVAL_AUTO_SYNC_ENABLED, true),
     internalSyncIntervalMinutes: parseNumber(process.env.APPROVAL_INTERNAL_SYNC_INTERVAL_MINUTES, 5),
     startupSyncDelaySeconds: parseNumber(process.env.APPROVAL_STARTUP_SYNC_DELAY_SECONDS, 10),
-    syncStaleMinutes: parseNumber(process.env.APPROVAL_SYNC_STALE_MINUTES, 20)
+    syncStaleMinutes: parseNumber(process.env.APPROVAL_SYNC_STALE_MINUTES, 20),
+    recentWindowHours: parsePositiveNumber(process.env.APPROVAL_RECENT_WINDOW_HOURS, 168)
   },
   operations: {
     alertCooldownMinutes: parseNumber(process.env.OP_ALERT_COOLDOWN_MINUTES, 30),

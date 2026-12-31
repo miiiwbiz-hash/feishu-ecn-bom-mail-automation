@@ -498,6 +498,28 @@ export async function syncConfiguredBitableRecords() {
   };
 }
 
+const ensuredApprovalSubscriptions = new Set();
+
+async function ensureApprovalDefinitionSubscription(approvalCode) {
+  if (ensuredApprovalSubscriptions.has(approvalCode)) return { status: "skipped" };
+  try {
+    await feishuApi(`/approval/v4/approvals/${encodeURIComponent(approvalCode)}/subscribe`, {
+      method: "POST"
+    });
+    ensuredApprovalSubscriptions.add(approvalCode);
+    console.log(JSON.stringify({ type: "approval_event_subscribe", status: "subscribed", approvalCode: maskToken(approvalCode) }));
+    return { status: "subscribed" };
+  } catch (error) {
+    if (Number(error?.feishuCode) === 1390007 || /subscription exist/i.test(String(error?.message || ""))) {
+      ensuredApprovalSubscriptions.add(approvalCode);
+      console.log(JSON.stringify({ type: "approval_event_subscribe", status: "already_subscribed", approvalCode: maskToken(approvalCode) }));
+      return { status: "already_subscribed" };
+    }
+    console.log(JSON.stringify({ type: "approval_event_subscribe", status: "failed", approvalCode: maskToken(approvalCode), error: error.message }));
+    return { status: "failed", error: error.message };
+  }
+}
+
 export async function syncConfiguredApprovalInstances() {
   if (!config.approval.bomApprovalCodes.length) {
     return {
@@ -548,6 +570,7 @@ export async function syncConfiguredApprovalInstances() {
 
   for (const approvalCode of config.approval.bomApprovalCodes) {
     try {
+      await ensureApprovalDefinitionSubscription(approvalCode);
       const recoveryKey = getApprovalRecoveryStateKey(approvalCode);
       const recoveryState = await readPersistentRecordState(recoveryKey);
       const previousCompletedThrough = Date.parse(recoveryState?.completedThrough || "");
@@ -577,8 +600,9 @@ export async function syncConfiguredApprovalInstances() {
         ? recoveryCursor
         : queryStartFrom;
       const historicalTo = Math.min(now, historicalFrom + historicalWindowMs - 1);
+      const recentWindowMs = Math.max(1, config.approval.recentWindowHours) * 60 * 60 * 1000;
       const queryWindows = [
-        { startTimeFrom: Math.max(queryStartFrom, now - 24 * 60 * 60 * 1000), startTimeTo: now },
+        { startTimeFrom: Math.max(queryStartFrom, now - recentWindowMs), startTimeTo: now },
         { startTimeFrom: historicalFrom, startTimeTo: historicalTo }
       ];
       let queryTotalCount = 0;

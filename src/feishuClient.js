@@ -49,7 +49,9 @@ async function requestJson(url, options = {}) {
   }
   if (!response.ok || (data.code && data.code !== 0)) {
     const message = data.msg || data.message || response.statusText;
-    throw new Error(`Feishu API failed: ${message}`);
+    const error = new Error(`Feishu API failed: ${message}`);
+    error.feishuCode = Number(data.code || 0);
+    throw error;
   }
   return data;
 }
